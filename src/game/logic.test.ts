@@ -4,6 +4,7 @@ import {
   ROWS,
   applyGravity,
   createEmptyBoard,
+  fillRatio,
   findGroup,
   isBoardFull,
   removeCells,
@@ -127,6 +128,14 @@ describe('tapCell', () => {
     expect(result).not.toBeNull()
     expect(result!.cleared).toBe(6)
     expect(result!.combos).toBe(2)
+  })
+})
+
+describe('fill ratio', () => {
+  it('is 0 for an empty board and 1 for a full one', () => {
+    expect(fillRatio(createEmptyBoard())).toBe(0)
+    const full = createEmptyBoard().map((row) => row.map(() => 'red' as Cell))
+    expect(fillRatio(full)).toBe(1)
   })
 })
 

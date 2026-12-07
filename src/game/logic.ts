@@ -79,12 +79,11 @@ export function removeCells(
 }
 
 /**
- * Let remaining drops fall down and shift left to close gaps.
- * Returns the compacted board and the number of cascades performed.
+ * Let remaining drops fall down inside each column to close gaps.
+ * Returns a new board; the input is left untouched.
  */
-export function applyGravity(board: Board): { board: Board; cascades: number } {
+export function applyGravity(board: Board): { board: Board } {
   const next = createEmptyBoard()
-  let cascades = 0
 
   for (let c = 0; c < COLS; c++) {
     const column: Color[] = []
@@ -94,12 +93,19 @@ export function applyGravity(board: Board): { board: Board; cascades: number } {
     }
     let writeRow = ROWS - 1
     for (let i = column.length - 1; i >= 0; i--) {
-      if (next[writeRow][c] !== null) cascades++
       next[writeRow][c] = column[i]
       writeRow--
     }
   }
-  return { board: next, cascades }
+  return { board: next }
+}
+
+/** Share of the board that is currently filled, from 0 to 1. */
+export function fillRatio(board: Board): number {
+  const total = ROWS * COLS
+  let filled = 0
+  for (const row of board) for (const cell of row) if (cell !== null) filled++
+  return filled / total
 }
 
 /**
