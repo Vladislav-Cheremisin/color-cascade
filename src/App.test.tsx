@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { COLS, ROWS } from './game/logic'
@@ -37,5 +37,15 @@ describe('App', () => {
     const over = screen.getByTestId('over-screen')
     expect(over).toBeTruthy()
     expect(over.textContent).toContain('42')
+  })
+
+  it('reflects board fill in the stok bar', () => {
+    const empty = useGame.getState().board
+    render(<App />)
+    expect(screen.getByTestId('stok').getAttribute('aria-valuenow')).toBe('0')
+    act(() => {
+      useGame.setState({ board: empty.map((row) => row.map(() => 'red')) })
+    })
+    expect(screen.getByTestId('stok').getAttribute('aria-valuenow')).toBe('100')
   })
 })

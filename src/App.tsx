@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import './App.css'
-import { COLS } from './game/logic'
+import { COLS, fillRatio } from './game/logic'
 import { useGame } from './game/store'
 
 function useDropTimer(phase: string, onDrop: () => void) {
@@ -24,6 +24,9 @@ function App() {
 
   useDropTimer(phase, dropRow)
 
+  const fill = fillRatio(board)
+  const fillClass = fill > 0.85 ? 'danger' : fill > 0.6 ? 'warn' : ''
+
   return (
     <main className="game">
       <header className="hud">
@@ -41,6 +44,18 @@ function App() {
           </span>
         </div>
       </header>
+
+      <div
+        className={`stok ${fillClass}`}
+        role="progressbar"
+        aria-label="Заполнение поля"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(fill * 100)}
+        data-testid="stok"
+      >
+        <div className="stok-fill" style={{ width: `${fill * 100}%` }} />
+      </div>
 
       <div className="board-wrap">
         <div
