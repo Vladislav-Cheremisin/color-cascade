@@ -1,121 +1,103 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect } from 'react'
 import './App.css'
+import { COLS } from './game/logic'
+import { useGame } from './game/store'
+
+function useDropTimer(phase: string, onDrop: () => void) {
+  useEffect(() => {
+    if (phase !== 'playing') return
+    const id = window.setInterval(onDrop, 2200)
+    return () => window.clearInterval(id)
+  }, [phase, onDrop])
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const board = useGame((s) => s.board)
+  const score = useGame((s) => s.score)
+  const best = useGame((s) => s.best)
+  const combo = useGame((s) => s.combo)
+  const phase = useGame((s) => s.phase)
+  const start = useGame((s) => s.start)
+  const restart = useGame((s) => s.restart)
+  const tap = useGame((s) => s.tap)
+  const dropRow = useGame((s) => s.dropRow)
+
+  useDropTimer(phase, dropRow)
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <main className="game">
+      <header className="hud">
+        <div className="stat">
+          <span className="stat-label">Очки</span>
+          <span className="stat-value" data-testid="score">
+            {score}
+          </span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        <h1 className="title">Цветной Каскад</h1>
+        <div className="stat">
+          <span className="stat-label">Рекорд</span>
+          <span className="stat-value" data-testid="best">
+            {best}
+          </span>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+      </header>
+
+      <div className="board-wrap">
+        <div
+          className="board"
+          data-testid="board"
+          style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          {board.map((row, r) =>
+            row.map((cell, c) => (
+              <button
+                key={`${r}:${c}`}
+                type="button"
+                className={`cell${cell ? ` cell--${cell}` : ''}`}
+                onClick={() => tap(r, c)}
+                disabled={phase !== 'playing'}
+                aria-label={cell ? `drop ${cell}` : 'empty'}
+              />
+            )),
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        {combo > 1 && phase === 'playing' && (
+          <div className="combo" data-testid="combo">
+            x{combo} КОМБО
+          </div>
+        )}
+
+        {phase === 'ready' && (
+          <div className="overlay" data-testid="start-screen">
+            <h2>Цветной Каскад</h2>
+            <p>
+              Тапай по группам из двух и более капель одного цвета, чтобы они
+              лопались. Не дай полю заполниться.
+            </p>
+            <button type="button" className="cta" onClick={start}>
+              Играть
+            </button>
+          </div>
+        )}
+
+        {phase === 'over' && (
+          <div className="overlay" data-testid="over-screen">
+            <h2>Поле переполнено</h2>
+            <p>
+              Очки: <strong>{score}</strong>
+              <br />
+              Рекорд: <strong>{best}</strong>
+            </p>
+            <button type="button" className="cta" onClick={restart}>
+              Ещё раз
+            </button>
+          </div>
+        )}
+      </div>
+
+      <footer className="hint">Тапай по группам одинаковых цветов</footer>
+    </main>
   )
 }
 

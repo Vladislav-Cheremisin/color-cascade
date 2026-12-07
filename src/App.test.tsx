@@ -1,0 +1,41 @@
+import { render, screen, fireEvent } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import App from './App'
+import { COLS, ROWS } from './game/logic'
+import { useGame } from './game/store'
+
+describe('App', () => {
+  beforeEach(() => {
+    useGame.setState({
+      board: Array.from({ length: ROWS }, () =>
+        Array.from({ length: COLS }, () => null),
+      ),
+      score: 0,
+      combo: 0,
+      phase: 'ready',
+      drops: 0,
+    })
+  })
+
+  it('shows the start screen and enters play', () => {
+    render(<App />)
+    expect(screen.getByTestId('start-screen')).toBeTruthy()
+    fireEvent.click(screen.getByText('Играть'))
+    expect(screen.queryByTestId('start-screen')).toBeNull()
+    expect(useGame.getState().phase).toBe('playing')
+  })
+
+  it('renders the board with the right number of cells', () => {
+    render(<App />)
+    const board = screen.getByTestId('board')
+    expect(board.children).toHaveLength(ROWS * COLS)
+  })
+
+  it('shows the game over screen when phase is over', () => {
+    useGame.setState({ phase: 'over', score: 42 })
+    render(<App />)
+    const over = screen.getByTestId('over-screen')
+    expect(over).toBeTruthy()
+    expect(over.textContent).toContain('42')
+  })
+})
