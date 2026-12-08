@@ -81,7 +81,7 @@
   padding: clamp(6px, 2vw, 12px);
   background: var(--board-bg);
   border-radius: 16px;
-  aspect-ratio: 6 / 8;
+  aspect-ratio: 6 / 6;
   touch-action: manipulation;
   box-shadow: var(--shadow);
 }
