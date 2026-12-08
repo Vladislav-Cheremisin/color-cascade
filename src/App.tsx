@@ -6,7 +6,7 @@ import { useGame } from './game/store'
 function useDropTimer(phase: string, onDrop: () => void) {
   useEffect(() => {
     if (phase !== 'playing') return
-    const id = window.setInterval(onDrop, 2200)
+    const id = window.setInterval(onDrop, 700)
     return () => window.clearInterval(id)
   }, [phase, onDrop])
 }

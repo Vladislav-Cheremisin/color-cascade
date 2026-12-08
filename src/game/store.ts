@@ -2,9 +2,10 @@ import { create } from 'zustand'
 import {
   COLORS,
   COLS,
-  ROWS,
   createEmptyBoard,
   isBoardFull,
+  landingRow,
+  nextDropColumn,
   topOutCount,
   tapCell,
   type Board,
@@ -31,15 +32,11 @@ function saveBest(value: number): void {
 }
 
 export function dropOne(board: Board): Board {
-  const next = board.map((row) => row.slice())
-  for (let c = 0; c < COLS; c++) {
-    for (let r = ROWS - 1; r >= 0; r--) {
-      if (next[r][c] === null) {
-        next[r][c] = randomColor()
-        return next
-      }
-    }
-  }
+  const col = nextDropColumn(board)
+  const row = landingRow(board, col)
+  if (row < 0) return board
+  const next = board.map((line) => line.slice())
+  next[row][col] = randomColor()
   return next
 }
 
@@ -100,9 +97,10 @@ export const useGame = create<GameState>((set, get) => ({
   dropRow: () => {
     const state = get()
     if (state.phase !== 'playing') return
-    let board = state.board
-    for (let c = 0; c < COLS; c++) {
-      board = dropOne(board)
+    const board = dropOne(state.board)
+    if (board === state.board) {
+      set({ phase: 'over' })
+      return
     }
     set({ board, drops: state.drops + 1 })
     if (isBoardFull(board) || topOutCount(board) >= COLS) {
