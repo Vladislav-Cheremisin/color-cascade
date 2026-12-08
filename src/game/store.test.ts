@@ -27,6 +27,12 @@ describe('game store', () => {
     expect(filled).toHaveLength(1)
   })
 
+  it('dropOne lands the drop on the bottom row', () => {
+    const empty = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => null))
+    const next = dropOne(empty)
+    expect(next[ROWS - 1].some((cell) => cell !== null)).toBe(true)
+  })
+
   it('ignores taps when not playing', () => {
     useGame.getState().tap(0, 0)
     expect(useGame.getState().score).toBe(0)

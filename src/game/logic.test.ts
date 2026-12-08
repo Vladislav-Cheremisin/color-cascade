@@ -7,6 +7,8 @@ import {
   fillRatio,
   findGroup,
   isBoardFull,
+  landingRow,
+  nextDropColumn,
   removeCells,
   scoreFor,
   tapCell,
@@ -24,8 +26,8 @@ function boardFrom(rows: string[]): Board {
     p: 'purple',
   }
   const board = createEmptyBoard()
-  rows.forEach((line, r) => {
-    line.split('').forEach((ch, c) => {
+  rows.slice(0, ROWS).forEach((line, r) => {
+    line.split('').slice(0, COLS).forEach((ch, c) => {
       board[r][c] = map[ch] ?? null
     })
   })
@@ -101,30 +103,26 @@ describe('tapCell', () => {
       '......',
       '......',
       '......',
-      '......',
-      '......',
       'rr....',
       'rr....',
     ])
-    const result = tapCell(board, 7, 0)
+    const result = tapCell(board, 5, 0)
     expect(result).not.toBeNull()
     expect(result!.cleared).toBe(4)
     expect(result!.score).toBeGreaterThan(0)
-    expect(result!.board[7][0]).toBeNull()
+    expect(result!.board[5][0]).toBeNull()
   })
 
   it('cascades neighbours into a bigger combo', () => {
     const board = boardFrom([
       '......',
       '......',
-      '......',
-      '......',
       'b.....',
       'b.....',
       'rr....',
       'rr....',
     ])
-    const result = tapCell(board, 7, 0)
+    const result = tapCell(board, 5, 0)
     expect(result).not.toBeNull()
     expect(result!.cleared).toBe(6)
     expect(result!.combos).toBe(2)
@@ -143,5 +141,43 @@ describe('scoring', () => {
   it('rewards combos with a multiplier', () => {
     expect(scoreFor(4, 1)).toBe(40)
     expect(scoreFor(4, 2)).toBe(80)
+  })
+})
+
+describe('falling drops', () => {
+  it('lands the next drop on the bottom row of an empty column', () => {
+    const board = createEmptyBoard()
+    expect(landingRow(board, 0)).toBe(ROWS - 1)
+  })
+
+  it('stacks the next drop on top of existing ones', () => {
+    const board = boardFrom([
+      '......',
+      '......',
+      '......',
+      '......',
+      '......',
+      'r.....',
+    ])
+    expect(landingRow(board, 0)).toBe(ROWS - 2)
+  })
+
+  it('reports -1 for a full column', () => {
+    const board = createEmptyBoard().map((row) =>
+      row.map((_, c) => (c === 0 ? 'red' : null)),
+    )
+    expect(landingRow(board as Board, 0)).toBe(-1)
+  })
+
+  it('picks the column with the most free room', () => {
+    const board = boardFrom([
+      '......',
+      '......',
+      '......',
+      '......',
+      'r.....',
+      'r.....',
+    ])
+    expect(nextDropColumn(board)).not.toBe(0)
   })
 })
