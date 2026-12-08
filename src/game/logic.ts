@@ -1,4 +1,4 @@
-export const ROWS = 8
+export const ROWS = 6
 export const COLS = 6
 export const COLORS = ['red', 'blue', 'green', 'yellow', 'purple'] as const
 
@@ -14,6 +14,35 @@ export function createEmptyBoard(): Board {
 
 export function cloneBoard(board: Board): Board {
   return board.map((row) => row.slice())
+}
+
+/** Number of filled drops in a column. */
+export function columnCount(board: Board, col: number): number {
+  let count = 0
+  for (let r = 0; r < ROWS; r++) if (board[r][col] !== null) count++
+  return count
+}
+
+/** Row where the next drop lands in a column, or -1 when the column is full. */
+export function landingRow(board: Board, col: number): number {
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r][col] === null) return r
+  }
+  return -1
+}
+
+/** Column with the most free room, preferring the leftmost on ties. */
+export function nextDropColumn(board: Board): number {
+  let best = 0
+  let bestRow = -1
+  for (let c = 0; c < COLS; c++) {
+    const row = landingRow(board, c)
+    if (row > bestRow) {
+      bestRow = row
+      best = c
+    }
+  }
+  return best
 }
 
 function inBounds(row: number, col: number): boolean {
