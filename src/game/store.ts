@@ -6,8 +6,8 @@ import {
   isBoardFull,
   landingRow,
   nextDropColumn,
-  topOutCount,
   tapCell,
+  topOutCount,
   type Board,
   type Color,
 } from './logic'
@@ -40,6 +40,9 @@ export function dropOne(board: Board): Board {
   return next
 }
 
+/** How long cleared drops stay on screen to play their pop animation (ms). */
+export const CLEAR_ANIM_MS = 220
+
 interface GameState {
   board: Board
   score: number
@@ -47,6 +50,7 @@ interface GameState {
   combo: number
   phase: Phase
   drops: number
+  clearing: Array<[number, number]>
   start: () => void
   restart: () => void
   tap: (row: number, col: number) => void
@@ -60,6 +64,7 @@ export const useGame = create<GameState>((set, get) => ({
   combo: 0,
   phase: 'ready',
   drops: 0,
+  clearing: [],
 
   start: () => {
     set({
@@ -68,6 +73,7 @@ export const useGame = create<GameState>((set, get) => ({
       combo: 0,
       drops: 0,
       phase: 'playing',
+      clearing: [],
     })
   },
 
@@ -77,21 +83,28 @@ export const useGame = create<GameState>((set, get) => ({
 
   tap: (row, col) => {
     const state = get()
-    if (state.phase !== 'playing') return
+    if (state.phase !== 'playing' || state.clearing.length > 0) return
     const result = tapCell(state.board, row, col)
     if (result === null) return
     const score = state.score + result.score
     const best = Math.max(state.best, score)
     if (best > state.best) saveBest(best)
+    const over =
+      isBoardFull(result.board) || topOutCount(result.board) >= COLS
+
     set({
-      board: result.board,
       score,
       best,
       combo: result.combos,
+      clearing: result.cells,
     })
-    if (isBoardFull(result.board) || topOutCount(result.board) >= COLS) {
-      set({ phase: 'over' })
-    }
+
+    window.setTimeout(() => {
+      const pending = useGame.getState()
+      if (pending.clearing.length === 0) return
+      set({ board: result.board, clearing: [] })
+      if (over) set({ phase: 'over' })
+    }, CLEAR_ANIM_MS)
   },
 
   dropRow: () => {
@@ -108,3 +121,4 @@ export const useGame = create<GameState>((set, get) => ({
     }
   },
 }))
+

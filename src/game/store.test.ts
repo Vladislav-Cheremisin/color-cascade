@@ -10,6 +10,7 @@ describe('game store', () => {
       combo: 0,
       phase: 'ready',
       drops: 0,
+      clearing: [],
     })
   })
 
@@ -36,5 +37,40 @@ describe('game store', () => {
   it('ignores taps when not playing', () => {
     useGame.getState().tap(0, 0)
     expect(useGame.getState().score).toBe(0)
+  })
+})
+
+describe('tap clearing animation', () => {
+  beforeEach(() => {
+    useGame.setState({
+      board: [
+        ['red', 'red', null, null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+      ],
+      score: 0,
+      combo: 0,
+      phase: 'playing',
+      drops: 0,
+      clearing: [],
+    })
+  })
+
+  it('exposes the tapped group for the pop animation', () => {
+    useGame.getState().tap(0, 0)
+    const clearing = useGame.getState().clearing
+    expect(clearing).toHaveLength(2)
+    expect(clearing).toContainEqual([0, 0])
+    expect(clearing).toContainEqual([0, 1])
+  })
+
+  it('ignores taps while a clear animation is running', () => {
+    useGame.getState().tap(0, 0)
+    const score = useGame.getState().score
+    useGame.getState().tap(0, 1)
+    expect(useGame.getState().score).toBe(score)
   })
 })

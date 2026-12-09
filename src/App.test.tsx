@@ -14,6 +14,7 @@ describe('App', () => {
       combo: 0,
       phase: 'ready',
       drops: 0,
+      clearing: [],
     })
   })
 
