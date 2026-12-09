@@ -21,8 +21,10 @@ function App() {
   const restart = useGame((s) => s.restart)
   const tap = useGame((s) => s.tap)
   const dropRow = useGame((s) => s.dropRow)
+  const clearing = useGame((s) => s.clearing)
 
-  useDropTimer(phase, dropRow)
+  const clearingKeys = new Set(clearing.map(([r, c]) => `${r}:${c}`))
+  useDropTimer(clearing.length > 0 ? 'paused' : phase, dropRow)
 
   const fill = fillRatio(board)
   const fillClass = fill > 0.85 ? 'danger' : fill > 0.6 ? 'warn' : ''
@@ -68,9 +70,11 @@ function App() {
               <button
                 key={`${r}:${c}`}
                 type="button"
-                className={`cell${cell ? ` cell--${cell}` : ''}`}
+                className={`cell${cell ? ` cell--${cell}` : ''}${
+                  clearingKeys.has(`${r}:${c}`) ? ' cell--clearing' : ''
+                }`}
                 onClick={() => tap(r, c)}
-                disabled={phase !== 'playing'}
+                disabled={phase !== 'playing' || clearing.length > 0}
                 aria-label={cell ? `drop ${cell}` : 'empty'}
               />
             )),
