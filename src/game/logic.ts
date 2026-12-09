@@ -191,23 +191,43 @@ export function scoreFor(cleared: number, combo: number): number {
   return cleared * 10 * Math.max(1, combo)
 }
 
+export type TapResult = {
+  board: Board
+  cells: Array<[number, number]>
+  cleared: number
+  combos: number
+  score: number
+}
+
+/** The connected group that a tap at (row, col) would clear, or [] if none. */
+export function tappableGroup(
+  board: Board,
+  row: number,
+  col: number,
+): Array<[number, number]> {
+  const group = findGroup(board, row, col)
+  return group.length >= 2 ? group : []
+}
+
 /**
  * Resolve a tap at (row, col). Returns null when the tap is not a valid move
- * (empty cell or a lone drop).
+ * (empty cell or a lone drop). `cells` lists the initially cleared group so the
+ * UI can animate their disappearance before the board settles.
  */
 export function tapCell(
   board: Board,
   row: number,
   col: number,
-): { board: Board; cleared: number; combos: number; score: number } | null {
-  const group = findGroup(board, row, col)
-  if (group.length < 2) return null
+): TapResult | null {
+  const group = tappableGroup(board, row, col)
+  if (group.length === 0) return null
   const afterFirst = applyGravity(removeCells(board, group)).board
   const resolved = resolveCascades(afterFirst)
   const cleared = group.length + resolved.cleared
   const combos = 1 + resolved.combos
   return {
     board: resolved.board,
+    cells: group,
     cleared,
     combos,
     score: scoreFor(cleared, combos),

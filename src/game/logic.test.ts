@@ -12,6 +12,7 @@ import {
   removeCells,
   scoreFor,
   tapCell,
+  tappableGroup,
   type Board,
   type Cell,
 } from './logic'
@@ -111,6 +112,22 @@ describe('tapCell', () => {
     expect(result!.cleared).toBe(4)
     expect(result!.score).toBeGreaterThan(0)
     expect(result!.board[5][0]).toBeNull()
+  })
+
+  it('reports the tapped group cells for the pop animation', () => {
+    const board = boardFrom([
+      '......',
+      '......',
+      '......',
+      '......',
+      'rr....',
+      'rr....',
+    ])
+    const group = tappableGroup(board, 5, 0)
+    expect(group).toHaveLength(4)
+    expect(group).toContainEqual([5, 0])
+    expect(group).toContainEqual([4, 1])
+    expect(tappableGroup(board, 0, 5)).toEqual([])
   })
 
   it('cascades neighbours into a bigger combo', () => {
