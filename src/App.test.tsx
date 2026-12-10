@@ -40,6 +40,13 @@ describe('App', () => {
     expect(over.textContent).toContain('42')
   })
 
+  it('shows the cascade multiplier while playing a combo', () => {
+    useGame.setState({ phase: 'playing', combo: 3 })
+    render(<App />)
+    const combo = screen.getByTestId('combo')
+    expect(combo.textContent).toContain('x3')
+  })
+
   it('reflects board fill in the stok bar', () => {
     const empty = useGame.getState().board
     render(<App />)

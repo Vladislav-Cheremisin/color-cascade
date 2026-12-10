@@ -82,8 +82,8 @@ function App() {
         </div>
 
         {combo > 1 && phase === 'playing' && (
-          <div className="combo" data-testid="combo">
-            x{combo} КОМБО
+          <div className="combo combo--cascade" data-testid="combo">
+            Каскад x{combo}
           </div>
         )}
 
