@@ -15,21 +15,31 @@ import {
 
 export type Phase = 'ready' | 'playing' | 'over'
 
-const BEST_KEY = 'color-cascade:best'
+export const BEST_KEY = 'color-cascade:best'
 
 function randomColor(): Color {
   return COLORS[Math.floor(Math.random() * COLORS.length)]
 }
 
-function loadBest(): number {
+export function loadBest(): number {
   if (typeof localStorage === 'undefined') return 0
-  const value = Number(localStorage.getItem(BEST_KEY))
-  return Number.isFinite(value) ? value : 0
+  try {
+    const raw = localStorage.getItem(BEST_KEY)
+    if (raw === null) return 0
+    const value = Number(raw)
+    return Number.isFinite(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
 }
 
-function saveBest(value: number): void {
+export function saveBest(value: number): void {
   if (typeof localStorage === 'undefined') return
-  localStorage.setItem(BEST_KEY, String(value))
+  try {
+    localStorage.setItem(BEST_KEY, String(value))
+  } catch {
+    /* storage unavailable (private mode, quota) — record stays in memory */
+  }
 }
 
 export function dropOne(board: Board): Board {
