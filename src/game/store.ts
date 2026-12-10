@@ -6,7 +6,8 @@ import {
   isBoardFull,
   landingRow,
   nextDropColumn,
-  tapCell,
+  scoreFor,
+  tapStages,
   topOutCount,
   type Board,
   type Color,
@@ -84,27 +85,33 @@ export const useGame = create<GameState>((set, get) => ({
   tap: (row, col) => {
     const state = get()
     if (state.phase !== 'playing' || state.clearing.length > 0) return
-    const result = tapCell(state.board, row, col)
-    if (result === null) return
-    const score = state.score + result.score
-    const best = Math.max(state.best, score)
-    if (best > state.best) saveBest(best)
-    const over =
-      isBoardFull(result.board) || topOutCount(result.board) >= COLS
+    const stages = tapStages(state.board, row, col)
+    if (stages === null) return
 
-    set({
-      score,
-      best,
-      combo: result.combos,
-      clearing: result.cells,
-    })
+    const playStage = (index: number) => {
+      const stage = stages[index]
+      const pending = get()
+      const score = pending.score + scoreFor(stage.cells.length, stage.multiplier)
+      const best = Math.max(pending.best, score)
+      if (best > pending.best) saveBest(best)
 
-    window.setTimeout(() => {
-      const pending = useGame.getState()
-      if (pending.clearing.length === 0) return
-      set({ board: result.board, clearing: [] })
-      if (over) set({ phase: 'over' })
-    }, CLEAR_ANIM_MS)
+      set({ score, best, combo: stage.multiplier, clearing: stage.cells })
+
+      window.setTimeout(() => {
+        const last = index === stages.length - 1
+        set({ board: stage.board, clearing: [] })
+        if (!last) {
+          playStage(index + 1)
+          return
+        }
+        const settled = get()
+        if (isBoardFull(settled.board) || topOutCount(settled.board) >= COLS) {
+          set({ phase: 'over' })
+        }
+      }, CLEAR_ANIM_MS)
+    }
+
+    playStage(0)
   },
 
   dropRow: () => {
