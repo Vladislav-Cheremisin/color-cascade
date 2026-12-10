@@ -56,4 +56,16 @@ describe('App', () => {
     })
     expect(screen.getByTestId('stok').getAttribute('aria-valuenow')).toBe('100')
   })
+
+  it('marks the stok bar as danger when the board is nearly full', () => {
+    render(<App />)
+    act(() => {
+      useGame.setState({
+        board: useGame
+          .getState()
+          .board.map((row, r) => row.map((_, c) => (r === ROWS - 1 && c === 0 ? null : 'red'))),
+      })
+    })
+    expect(screen.getByTestId('stok').className).toContain('danger')
+  })
 })
