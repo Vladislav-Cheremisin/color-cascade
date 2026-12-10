@@ -12,6 +12,7 @@ import {
   removeCells,
   scoreFor,
   tapCell,
+  tapStages,
   tappableGroup,
   type Board,
   type Cell,
@@ -143,6 +144,45 @@ describe('tapCell', () => {
     expect(result).not.toBeNull()
     expect(result!.cleared).toBe(6)
     expect(result!.combos).toBe(2)
+  })
+})
+
+describe('cascade stages', () => {
+  it('returns null when the tap clears nothing', () => {
+    const board = boardFrom(['r.....', '......', '......', '......', '......', '......'])
+    expect(tapStages(board, 0, 0)).toBeNull()
+  })
+
+  it('splits a cascade into per-stage groups with growing multipliers', () => {
+    const board = boardFrom([
+      '......',
+      '......',
+      'b.....',
+      'b.....',
+      'rr....',
+      'rr....',
+    ])
+    const stages = tapStages(board, 5, 0)
+    expect(stages).not.toBeNull()
+    expect(stages!).toHaveLength(2)
+    expect(stages![0].multiplier).toBe(1)
+    expect(stages![0].cells).toHaveLength(4)
+    expect(stages![1].multiplier).toBe(2)
+    expect(stages![1].cells).toHaveLength(2)
+    expect(stages![1].board.flat().every((cell) => cell === null)).toBe(true)
+  })
+
+  it('applies the multiplier to each cascade stage in the score', () => {
+    const board = boardFrom([
+      '......',
+      '......',
+      'b.....',
+      'b.....',
+      'rr....',
+      'rr....',
+    ])
+    const result = tapCell(board, 5, 0)
+    expect(result!.score).toBe(scoreFor(4, 1) + scoreFor(2, 2))
   })
 })
 
