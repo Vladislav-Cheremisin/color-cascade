@@ -137,44 +137,54 @@ export function fillRatio(board: Board): number {
   return filled / total
 }
 
-/**
- * Collapse all connected groups of size >= 2 repeatedly (cascade combos).
- * Returns the resulting board, total cleared drops and combo depth.
- */
-export function resolveCascades(board: Board): {
+export type CascadeStage = {
+  cells: Array<[number, number]>
   board: Board
-  cleared: number
-  combos: number
-} {
-  let current = cloneBoard(board)
-  let cleared = 0
-  let combos = 0
+  multiplier: number
+}
+
+/**
+ * Break a tap into its cascade stages so the UI can animate each cleared
+ * group in turn. The first stage is the tapped group, later stages are the
+ * neighbor groups that collapse once gravity settles. `multiplier` grows with
+ * each stage (1x, 2x, 3x, ...) and drives the combo bonus.
+ */
+export function tapStages(
+  board: Board,
+  row: number,
+  col: number,
+): CascadeStage[] | null {
+  const group = tappableGroup(board, row, col)
+  if (group.length === 0) return null
+
+  const stages: CascadeStage[] = []
+  let current = board
+  let multiplier = 1
 
   for (;;) {
-    const seen = new Set<string>()
-    let found: Array<[number, number]> = []
-
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (current[r][c] === null || seen.has(`${r}:${c}`)) continue
-        const group = findGroup(current, r, c)
-        for (const [gr, gc] of group) seen.add(`${gr}:${gc}`)
-        if (group.length >= 2) {
-          found = group
-          break
-        }
-      }
-      if (found.length > 0) break
-    }
-
-    if (found.length === 0) break
-
-    cleared += found.length
-    combos++
-    current = applyGravity(removeCells(current, found)).board
+    const active =
+      stages.length === 0 ? group : largestGroup(current)
+    if (active.length === 0) break
+    const settled = applyGravity(removeCells(current, active)).board
+    stages.push({ cells: active, board: settled, multiplier })
+    current = settled
+    multiplier++
   }
+  return stages
+}
 
-  return { board: current, cleared, combos }
+function largestGroup(board: Board): Array<[number, number]> {
+  const seen = new Set<string>()
+  let best: Array<[number, number]> = []
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c] === null || seen.has(`${r}:${c}`)) continue
+      const group = findGroup(board, r, c)
+      for (const [gr, gc] of group) seen.add(`${gr}:${gc}`)
+      if (group.length >= 2 && group.length > best.length) best = group
+    }
+  }
+  return best
 }
 
 export function topOutCount(board: Board): number {
@@ -219,17 +229,18 @@ export function tapCell(
   row: number,
   col: number,
 ): TapResult | null {
-  const group = tappableGroup(board, row, col)
-  if (group.length === 0) return null
-  const afterFirst = applyGravity(removeCells(board, group)).board
-  const resolved = resolveCascades(afterFirst)
-  const cleared = group.length + resolved.cleared
-  const combos = 1 + resolved.combos
+  const stages = tapStages(board, row, col)
+  if (stages === null) return null
+  const cleared = stages.reduce((sum, s) => sum + s.cells.length, 0)
+  const score = stages.reduce(
+    (sum, s) => sum + scoreFor(s.cells.length, s.multiplier),
+    0,
+  )
   return {
-    board: resolved.board,
-    cells: group,
+    board: stages[stages.length - 1].board,
+    cells: stages[0].cells,
     cleared,
-    combos,
-    score: scoreFor(cleared, combos),
+    combos: stages.length,
+    score,
   }
 }
