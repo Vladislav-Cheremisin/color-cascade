@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { COLS, ROWS } from './logic'
-import { dropOne, useGame } from './store'
+import { BEST_KEY, dropOne, loadBest, saveBest, useGame } from './store'
 
 describe('game store', () => {
   beforeEach(() => {
@@ -72,5 +72,57 @@ describe('tap clearing animation', () => {
     const score = useGame.getState().score
     useGame.getState().tap(0, 1)
     expect(useGame.getState().score).toBe(score)
+  })
+})
+
+describe('overflow loss', () => {
+  beforeEach(() => {
+    useGame.setState({
+      board: Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => null)),
+      score: 0,
+      combo: 0,
+      phase: 'playing',
+      drops: 0,
+      clearing: [],
+    })
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+  })
+
+  it('drops until the board fills and then ends the game', () => {
+    for (let i = 0; i < ROWS * COLS; i++) {
+      if (useGame.getState().phase !== 'playing') break
+      useGame.getState().dropRow()
+    }
+    expect(useGame.getState().phase).toBe('over')
+    expect(useGame.getState().drops).toBe(ROWS * COLS)
+  })
+})
+
+describe('local best record', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('returns 0 when nothing is stored', () => {
+    expect(loadBest()).toBe(0)
+  })
+
+  it('persists and reads back a record', () => {
+    saveBest(120)
+    expect(localStorage.getItem(BEST_KEY)).toBe('120')
+    expect(loadBest()).toBe(120)
+  })
+
+  it('ignores a corrupted stored value', () => {
+    localStorage.setItem(BEST_KEY, 'not-a-number')
+    expect(loadBest()).toBe(0)
+  })
+
+  it('survives storage write failures', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota exceeded')
+    })
+    expect(() => saveBest(50)).not.toThrow()
+    spy.mockRestore()
   })
 })
