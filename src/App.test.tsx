@@ -14,6 +14,8 @@ describe('App', () => {
       combo: 0,
       phase: 'ready',
       drops: 0,
+      cleared: 0,
+      bomb: null,
       clearing: [],
     })
   })
@@ -55,6 +57,18 @@ describe('App', () => {
       useGame.setState({ board: empty.map((row) => row.map(() => 'red')) })
     })
     expect(screen.getByTestId('stok').getAttribute('aria-valuenow')).toBe('100')
+  })
+
+  it('shows the bomb button only when a bomb is available', () => {
+    useGame.setState({ phase: 'playing', bomb: { color: 'red' } })
+    render(<App />)
+    expect(screen.getByTestId('bomb')).toBeTruthy()
+  })
+
+  it('hides the bomb button when no bomb is available', () => {
+    useGame.setState({ phase: 'playing', bomb: null })
+    render(<App />)
+    expect(screen.queryByTestId('bomb')).toBeNull()
   })
 
   it('marks the stok bar as danger when the board is nearly full', () => {

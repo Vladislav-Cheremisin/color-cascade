@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BOMB_EVERY,
   COLS,
   ROWS,
   applyGravity,
+  bombColorCells,
   createEmptyBoard,
   fillRatio,
   findGroup,
@@ -236,5 +238,33 @@ describe('falling drops', () => {
       'r.....',
     ])
     expect(nextDropColumn(board)).not.toBe(0)
+  })
+})
+
+
+describe('bomb', () => {
+  it('exposes how many clears are needed to earn a bomb', () => {
+    expect(BOMB_EVERY).toBeGreaterThan(0)
+  })
+
+  it('collects every drop of the chosen color across the board', () => {
+    const board = boardFrom([
+      'r..b..',
+      '.r....',
+      '....r.',
+      '......',
+      '......',
+      '......',
+    ])
+    const cells = bombColorCells(board, 'red')
+    expect(cells).toHaveLength(3)
+    expect(cells).toContainEqual([0, 0])
+    expect(cells).toContainEqual([1, 1])
+    expect(cells).toContainEqual([2, 4])
+  })
+
+  it('returns empty when the color is absent', () => {
+    const board = boardFrom(['......', '......', '......', '......', '......', '......'])
+    expect(bombColorCells(board, 'green')).toEqual([])
   })
 })

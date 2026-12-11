@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { COLS, ROWS } from './logic'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BOMB_EVERY, COLS, ROWS } from './logic'
 import { BEST_KEY, dropOne, loadBest, saveBest, useGame } from './store'
 
 describe('game store', () => {
@@ -10,6 +10,8 @@ describe('game store', () => {
       combo: 0,
       phase: 'ready',
       drops: 0,
+      cleared: 0,
+      bomb: null,
       clearing: [],
     })
   })
@@ -55,6 +57,8 @@ describe('tap clearing animation', () => {
       combo: 0,
       phase: 'playing',
       drops: 0,
+      cleared: 0,
+      bomb: null,
       clearing: [],
     })
   })
@@ -83,6 +87,8 @@ describe('overflow loss', () => {
       combo: 0,
       phase: 'playing',
       drops: 0,
+      cleared: 0,
+      bomb: null,
       clearing: [],
     })
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -124,5 +130,63 @@ describe('local best record', () => {
     })
     expect(() => saveBest(50)).not.toThrow()
     spy.mockRestore()
+  })
+})
+
+
+describe('bomb mechanic', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useGame.setState({
+      board: [
+        ['red', 'red', null, null, null, null],
+        ['blue', null, null, null, null, null],
+        [null, null, 'blue', null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+        [null, null, null, null, null, null],
+      ],
+      score: 0,
+      combo: 0,
+      phase: 'playing',
+      drops: 0,
+      cleared: BOMB_EVERY - 2,
+      bomb: null,
+      clearing: [],
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('awards a bomb once enough drops are cleared', () => {
+    useGame.getState().tap(0, 0)
+    vi.advanceTimersByTime(1000)
+    expect(useGame.getState().bomb).not.toBeNull()
+  })
+
+  it('does not award a bomb before the threshold', () => {
+    useGame.setState({ cleared: 0 })
+    useGame.getState().tap(0, 0)
+    vi.advanceTimersByTime(1000)
+    expect(useGame.getState().bomb).toBeNull()
+  })
+
+  it('removes all drops of the bomb color and consumes the bomb', () => {
+    useGame.setState({ bomb: { color: 'blue' } })
+    const before = useGame.getState().score
+    useGame.getState().useBomb()
+    const state = useGame.getState()
+    expect(state.score).toBeGreaterThan(before)
+    expect(state.bomb).toBeNull()
+    expect(state.board.flat().includes('blue')).toBe(false)
+    expect(state.board[5][0]).toBe('red')
+  })
+
+  it('ignores useBomb while no bomb is available', () => {
+    const before = useGame.getState().board
+    useGame.getState().useBomb()
+    expect(useGame.getState().board).toBe(before)
   })
 })
