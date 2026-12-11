@@ -22,6 +22,8 @@ function App() {
   const tap = useGame((s) => s.tap)
   const dropRow = useGame((s) => s.dropRow)
   const clearing = useGame((s) => s.clearing)
+  const bomb = useGame((s) => s.bomb)
+  const useBomb = useGame((s) => s.useBomb)
 
   const clearingKeys = new Set(clearing.map(([r, c]) => `${r}:${c}`))
   useDropTimer(clearing.length > 0 ? 'paused' : phase, dropRow)
@@ -81,6 +83,18 @@ function App() {
           )}
         </div>
 
+        {bomb !== null && phase === 'playing' && clearing.length === 0 && (
+          <button
+            type="button"
+            className={`bomb bomb--${bomb.color}`}
+            onClick={useBomb}
+            data-testid="bomb"
+            aria-label="Взорвать капли выбранного цвета"
+          >
+            <span className="bomb-icon" aria-hidden="true" />
+          </button>
+        )}
+
         {combo > 1 && phase === 'playing' && (
           <div className="combo combo--cascade" data-testid="combo">
             Каскад x{combo}
@@ -115,7 +129,11 @@ function App() {
         )}
       </div>
 
-      <footer className="hint">Тапай по группам одинаковых цветов</footer>
+      <footer className="hint">
+        {bomb !== null
+          ? 'Бомба взрывает все капли её цвета'
+          : 'Тапай по группам одинаковых цветов'}
+      </footer>
     </main>
   )
 }
