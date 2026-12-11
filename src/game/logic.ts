@@ -244,3 +244,22 @@ export function tapCell(
     score,
   }
 }
+
+/** How many cleared drops are needed before the next bomb appears. */
+export const BOMB_EVERY = 10
+
+export type Bomb = { color: Color }
+
+/** All drops matching the bomb's color, wherever they sit on the board. */
+export function bombColorCells(
+  board: Board,
+  color: Color,
+): Array<[number, number]> {
+  const cells: Array<[number, number]> = []
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c] === color) cells.push([r, c])
+    }
+  }
+  return cells
+}
