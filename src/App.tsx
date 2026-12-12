@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import './App.css'
 import { COLS, fillRatio } from './game/logic'
 import { useGame } from './game/store'
@@ -19,11 +19,32 @@ function App() {
   const phase = useGame((s) => s.phase)
   const start = useGame((s) => s.start)
   const restart = useGame((s) => s.restart)
+  const pause = useGame((s) => s.pause)
+  const resume = useGame((s) => s.resume)
+  const muted = useGame((s) => s.muted)
+  const toggleMute = useGame((s) => s.toggleMute)
   const tap = useGame((s) => s.tap)
   const dropRow = useGame((s) => s.dropRow)
   const clearing = useGame((s) => s.clearing)
   const bomb = useGame((s) => s.bomb)
   const useBomb = useGame((s) => s.useBomb)
+
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.changedTouches[0]
+    touchStart.current = { x: t.clientX, y: t.clientY }
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStart.current === null) return
+    const t = e.changedTouches[0]
+    const dy = t.clientY - touchStart.current.y
+    const dx = t.clientX - touchStart.current.x
+    touchStart.current = null
+    if (Math.abs(dy) > 60 && dy > Math.abs(dx)) {
+      if (dy > 0 && phase === 'playing') pause()
+      else if (dy < 0 && phase === 'paused') resume()
+    }
+  }
 
   const clearingKeys = new Set(clearing.map(([r, c]) => `${r}:${c}`))
   useDropTimer(clearing.length > 0 ? 'paused' : phase, dropRow)
@@ -41,6 +62,28 @@ function App() {
           </span>
         </div>
         <h1 className="title">Цветной Каскад</h1>
+        <div className="hud-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleMute}
+            data-testid="mute"
+            aria-pressed={muted}
+            aria-label={muted ? 'Включить звук' : 'Выключить звук'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={phase === 'paused' ? resume : pause}
+            data-testid="pause"
+            disabled={phase !== 'playing' && phase !== 'paused'}
+            aria-label={phase === 'paused' ? 'Продолжить' : 'Пауза'}
+          >
+            {phase === 'paused' ? '▶' : '⏸'}
+          </button>
+        </div>
         <div className="stat">
           <span className="stat-label">Рекорд</span>
           <span className="stat-value" data-testid="best">
@@ -66,6 +109,8 @@ function App() {
           className="board"
           data-testid="board"
           style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
         >
           {board.map((row, r) =>
             row.map((cell, c) => (
@@ -77,6 +122,7 @@ function App() {
                 }`}
                 onClick={() => tap(r, c)}
                 disabled={phase !== 'playing' || clearing.length > 0}
+                aria-disabled={phase !== 'playing'}
                 aria-label={cell ? `drop ${cell}` : 'empty'}
               />
             )),
@@ -110,6 +156,19 @@ function App() {
             </p>
             <button type="button" className="cta" onClick={start}>
               Играть
+            </button>
+          </div>
+        )}
+
+        {phase === 'paused' && (
+          <div className="overlay" data-testid="pause-screen">
+            <h2>Пауза</h2>
+            <p>Свайп вниз — пауза, свайп вверх — продолжить.</p>
+            <button type="button" className="cta" onClick={resume}>
+              Продолжить
+            </button>
+            <button type="button" className="cta cta--ghost" onClick={restart}>
+              Заново
             </button>
           </div>
         )}
