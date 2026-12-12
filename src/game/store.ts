@@ -17,8 +17,9 @@ import {
   type Bomb,
   type Color,
 } from './logic'
+import { playSound, setMuted, isMuted } from './sound'
 
-export type Phase = 'ready' | 'playing' | 'over'
+export type Phase = 'ready' | 'playing' | 'paused' | 'over'
 
 export const BEST_KEY = 'color-cascade:best'
 
@@ -69,8 +70,12 @@ interface GameState {
   cleared: number
   bomb: Bomb | null
   clearing: Array<[number, number]>
+  muted: boolean
   start: () => void
   restart: () => void
+  pause: () => void
+  resume: () => void
+  toggleMute: () => void
   tap: (row: number, col: number) => void
   useBomb: () => void
   dropRow: () => void
@@ -86,6 +91,7 @@ export const useGame = create<GameState>((set, get) => ({
   cleared: 0,
   bomb: null,
   clearing: [],
+  muted: isMuted(),
 
   start: () => {
     set({
@@ -104,6 +110,20 @@ export const useGame = create<GameState>((set, get) => ({
     get().start()
   },
 
+  pause: () => {
+    if (get().phase === 'playing') set({ phase: 'paused' })
+  },
+
+  resume: () => {
+    if (get().phase === 'paused') set({ phase: 'playing' })
+  },
+
+  toggleMute: () => {
+    const muted = !get().muted
+    setMuted(muted)
+    set({ muted })
+  },
+
   tap: (row, col) => {
     const state = get()
     if (state.phase !== 'playing' || state.clearing.length > 0) return
@@ -118,6 +138,7 @@ export const useGame = create<GameState>((set, get) => ({
       if (best > pending.best) saveBest(best)
 
       set({ score, best, combo: stage.multiplier, clearing: stage.cells })
+      playSound('clear')
 
       window.setTimeout(() => {
         const last = index === stages.length - 1
@@ -138,6 +159,7 @@ export const useGame = create<GameState>((set, get) => ({
         }
         if (isBoardFull(settled.board) || topOutCount(settled.board) >= COLS) {
           set({ phase: 'over' })
+          playSound('over')
         }
       }, CLEAR_ANIM_MS)
     }
@@ -165,6 +187,7 @@ export const useGame = create<GameState>((set, get) => ({
       clearing: cells,
       board: settled,
     })
+    playSound('bomb')
     window.setTimeout(() => {
       set({ clearing: [] })
     }, CLEAR_ANIM_MS)
@@ -176,11 +199,13 @@ export const useGame = create<GameState>((set, get) => ({
     const board = dropOne(state.board)
     if (board === state.board) {
       set({ phase: 'over' })
+      playSound('over')
       return
     }
     set({ board, drops: state.drops + 1 })
     if (isBoardFull(board) || topOutCount(board) >= COLS) {
       set({ phase: 'over' })
+      playSound('over')
     }
   },
 }))
