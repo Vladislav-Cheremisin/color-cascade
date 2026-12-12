@@ -71,6 +71,34 @@ describe('App', () => {
     expect(screen.queryByTestId('bomb')).toBeNull()
   })
 
+  it('pauses and resumes from the pause overlay', () => {
+    useGame.setState({ phase: 'playing' })
+    render(<App />)
+    fireEvent.click(screen.getByTestId('pause'))
+    expect(useGame.getState().phase).toBe('paused')
+    const screenEl = screen.getByTestId('pause-screen')
+    expect(screenEl.textContent).toContain('Пауза')
+    fireEvent.click(screen.getByText('Продолжить'))
+    expect(useGame.getState().phase).toBe('playing')
+  })
+
+  it('restarts the game from the pause overlay', () => {
+    useGame.setState({ phase: 'paused', score: 99 })
+    render(<App />)
+    fireEvent.click(screen.getByText('Заново'))
+    expect(useGame.getState().phase).toBe('playing')
+    expect(useGame.getState().score).toBe(0)
+  })
+
+  it('toggles mute from the hud button', () => {
+    render(<App />)
+    const mute = screen.getByTestId('mute')
+    const before = useGame.getState().muted
+    fireEvent.click(mute)
+    expect(useGame.getState().muted).toBe(!before)
+    expect(mute.getAttribute('aria-pressed')).toBe(String(!before))
+  })
+
   it('marks the stok bar as danger when the board is nearly full', () => {
     render(<App />)
     act(() => {

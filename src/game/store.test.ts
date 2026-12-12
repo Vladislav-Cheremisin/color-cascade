@@ -36,6 +36,24 @@ describe('game store', () => {
     expect(next[ROWS - 1].some((cell) => cell !== null)).toBe(true)
   })
 
+  it('pauses only while playing and resumes only when paused', () => {
+    useGame.getState().pause()
+    expect(useGame.getState().phase).toBe('ready')
+    useGame.setState({ phase: 'playing' })
+    useGame.getState().pause()
+    expect(useGame.getState().phase).toBe('paused')
+    useGame.getState().start()
+    expect(useGame.getState().phase).toBe('playing')
+  })
+
+  it('toggleMute flips and persists the mute flag', () => {
+    const before = useGame.getState().muted
+    useGame.getState().toggleMute()
+    expect(useGame.getState().muted).toBe(!before)
+    useGame.getState().toggleMute()
+    expect(useGame.getState().muted).toBe(before)
+  })
+
   it('ignores taps when not playing', () => {
     useGame.getState().tap(0, 0)
     expect(useGame.getState().score).toBe(0)
