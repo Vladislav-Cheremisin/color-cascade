@@ -1,7 +1,7 @@
 {
-  "cycleDay": 6,
+  "cycleDay": 7,
   "cycleDaysTotal": 7,
-  "cycleComplete": false,
+  "cycleComplete": true,
   "repo": "color-cascade",
   "title": "Цветной Каскад",
   "genre": "головоломка",
@@ -15,7 +15,7 @@
     "День 7: отшлифовать мобильное управление (крупные хитбоксы), звук и экраны паузы, проигрыша и перезапуска."
   ],
   "createdAt": "2026-12-07",
-  "lastRunDate": "2026-12-11",
+  "lastRunDate": "2026-12-12",
   "attempts": {
     "date": "2026-12-12",
     "count": 1
@@ -62,6 +62,12 @@
     {
       "date": "2026-12-11",
       "cycleDay": 6,
+      "status": "ok",
+      "commits": 6
+    },
+    {
+      "date": "2026-12-12",
+      "cycleDay": 7,
       "status": "ok",
       "commits": 6
     }
